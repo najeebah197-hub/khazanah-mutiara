@@ -18,7 +18,7 @@
 <script>try{document.documentElement.dataset.mood=localStorage.getItem("nm-mood")||"light"}catch(e){}</script>
 </head>
 <body>
-<div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="sky" aria-hidden="true"><b></b><i></i><i></i><i></i><i></i></div>
 
 <header class="bar glass">
   <a class="brand" href="#atas"><img src="assets/icon-96.webp" alt="" width="44" height="44"><span class="name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></span></a>
@@ -60,9 +60,16 @@
 
   <section id="permainan">
     <div class="head"><h2 data-i18n="games"></h2>
-      <input type="search" id="search" class="field" data-i18n-ph="search" data-i18n-label="search" hidden></div>
+      <input type="search" id="search" class="field" data-i18n-ph="search" data-i18n-label="search" autocomplete="off"></div>
     <div class="draft glass" id="draft" hidden><p data-i18n="draftNote"></p><button class="ink small" id="draftOpen"><span data-i18n="manage"></span></button></div>
-    <div id="grid"></div>
+    <div id="picker">
+      <div class="flow" id="flow"></div>
+      <div class="steer"><button class="round step" id="prev" data-i18n-label="prev"><svg viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></svg></button>
+        <p class="where glass"><b id="where"></b> <span data-i18n="swipe"></span></p>
+        <button class="round step" id="next" data-i18n-label="next"><svg viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></svg></button></div>
+      <div class="tabs glass" id="tabs" role="tablist" data-i18n-label="games"></div>
+      <div id="panel" role="tabpanel"></div>
+    </div>
     <p class="empty glass" id="none" hidden></p>
   </section>
 

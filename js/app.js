@@ -136,22 +136,24 @@
   }), { rootMargin: "250px" });
   const fit = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty("--k", e.contentRect.width / 1024)));
 
-  function card(g) {
-    const t = T(), url = abs(g.url), shot = el("button", { type: "button", className: "shot", onclick() { play(g); } });
-    shot.setAttribute("aria-label", t.play + ": " + g.name); shot.dataset.snd = "play";
+  const shotLabel = g => `${T().play}: ${g.name}` + (isBlocked(g) ? ` (${T().newTab})` : "");
+  function fillShot(shot, g) {
+    if (shot.childElementCount) return;
     shot.append(el("span", { className: "poster", textContent: g.emoji || "🎮" }));
     const blocked = isBlocked(g);
     // Turutan gambar: Sheet, gambar wakil laman, tangkapan skrin automatik (.github/workflows/preview.yml), kemudian preview hidup atau emoji.
     const live = () => { if (!blocked) { shot.game = g; seen.observe(shot); fit.observe(shot); } };
     const pics = [g.image, blocked && g.shot, API && `assets/preview/${g.id}.jpg`].filter(Boolean);
-    if (blocked) shot.setAttribute("aria-label", `${t.play}: ${g.name} (${t.newTab})`);
-    if (pics.length) shot.append(el("img", { src: pics.shift(), alt: "", loading: "lazy", referrerPolicy: "no-referrer",
+    if (pics.length) shot.append(el("img", { src: pics.shift(), alt: "", draggable: false, referrerPolicy: "no-referrer",
       onload() { const r = this.naturalWidth / this.naturalHeight; this.classList.toggle("whole", r > 1.7 || r < 1.5); },
       onerror() { if (pics.length) this.src = pics.shift(); else { this.remove(); live(); } } }));
     else live();
+  }
+  function card(g) {
+    const t = T(), url = abs(g.url), blocked = isBlocked(g);
     const qr = el("button", { type: "button", className: "qr", innerHTML: qrSvg(url), title: t.enlarge, onclick() { bigQr(g); } }); qr.setAttribute("aria-label", t.enlarge + ": " + g.name);
     const go = el("button", { type: "button", className: "gold", onclick() { play(g); } }, el("span", { textContent: t.play + (blocked ? " ↗" : "") })); if (blocked) go.title = t.newTab; go.dataset.snd = "play";
-    return el("article", { className: "card glass" }, shot,
+    return el("article", { className: "card glass" },
       el("div", { className: "info" },
         el("div", { className: "ttl" }, el("h3", { textContent: g.name, dir: "auto" }), g.source ? el("p", { className: "src", textContent: g.source, dir: "auto" }) : ""),
         go,
@@ -160,9 +162,83 @@
           el("button", { type: "button", className: "ink small", onclick() { copy(url); } }, el("span", { textContent: t.copy }))))),
       comments ? feedback(g) : "");
   }
+
+  /* ---------- pemilih: kad 3D yang boleh dileret ---------- */
+  const TONES = ["#a9ecd0", "#aed2ff", "#d0bcff", "#ffdc8c", "#ffc2d8", "#a5e8ee"], STICKS = ["🎮", "📚", "🎯", "🏆"];
+  const flow = $("#flow"), tabs = $("#tabs"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  let shown = [], slides = [], sel = null, pos = 0, goal = 0, moving = 0;
+  const two = n => nf(n, { minimumIntegerDigits: 2 }), mod = (a, n) => ((a % n) + n) % n;
+  const loops = () => shown.length > 4, side = () => root.dir === "rtl" ? -1 : 1;
+  // Jarak kad dari tengah; dengan lima permainan atau lebih, senarai bersambung semula ke awal.
+  const off = i => { const n = shown.length, d = i - pos; return loops() ? mod(d + n / 2, n) - n / 2 : d; };
+  function place() {
+    slides.forEach((s, i) => {
+      const d = off(i), far = Math.abs(d), x = d * side(), near = far < 2.4;
+      s.style.visibility = near ? "" : "hidden"; if (!near) return;
+      fillShot(s.firstChild, shown[i]);
+      s.style.transform = `translate3d(${x * 78}%,${Math.min(far, 2) * 10}px,${-far * 190}px) rotateY(${Math.max(-1, Math.min(1, x)) * -24}deg) rotateZ(${Math.max(-1, Math.min(1, x)) * 3}deg)`;
+      s.style.zIndex = 10 - Math.round(far * 3); s.style.opacity = Math.max(0, Math.min(1, 2.4 - far));
+    });
+  }
+  function run() {
+    const gap = goal - pos;
+    if (still.matches || Math.abs(gap) < .002) { pos = goal; moving = 0; return place(); }
+    pos += gap * .16; place(); moving = requestAnimationFrame(run);
+  }
+  function glide() { if (!moving) moving = requestAnimationFrame(run); }
+  function step(k) { goal = Math.round(goal) + k; if (!loops()) goal = Math.max(0, Math.min(shown.length - 1, goal)); choose(); }
+  function pick(i) { goal = Math.round(goal); const n = shown.length; let d = i - mod(goal, n); if (loops()) d = mod(d + n / 2, n) - n / 2; step(Math.round(d)); }
+  function choose(redraw) {
+    const n = shown.length, i = mod(Math.round(goal), n), g = shown[i], fresh = redraw || sel !== g.id;
+    sel = g.id; glide(); if (!fresh) return;
+    $(".sky").style.setProperty("--tint", slides[i].style.getPropertyValue("--tone"));
+    $("#where").textContent = two(i + 1) + " / " + two(n);
+    slides.forEach((s, j) => { const on = i === j; s.classList.toggle("on", on); s.tabIndex = on ? 0 : -1; s.setAttribute("aria-hidden", !on); s.dataset.snd = on ? "play" : "tap"; });
+    [...tabs.querySelectorAll("button")].forEach((b, j) => { b.setAttribute("aria-selected", i === j); b.tabIndex = i === j ? 0 : -1; });
+    $("#prev").disabled = !loops() && !i; $("#next").disabled = !loops() && i === n - 1;
+    seekTab(); $("#panel").setAttribute("aria-label", g.name); $("#panel").replaceChildren(card(g));
+  }
+  function seekTab() {
+    const b = tabs.querySelector('[aria-selected="true"]'), k = tabs.querySelector("i"); if (!b) return;
+    k.style.width = b.offsetWidth + "px"; k.style.transform = `translateX(${b.offsetLeft}px)`;
+    const move = b.getBoundingClientRect(), box = tabs.getBoundingClientRect();
+    tabs.scrollBy({ left: move.left + move.width / 2 - box.left - box.width / 2, behavior: still.matches ? "auto" : "smooth" });
+  }
+  $("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1);
+  tabs.onkeydown = e => {
+    const n = shown.length, d = { ArrowRight: side(), ArrowLeft: -side() }[e.key], i = mod(Math.round(goal), n);
+    const to = d ? i + d : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null; if (to === null) return;
+    e.preventDefault(); pick(mod(to, n)); tabs.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+  };
+  flow.onkeydown = e => { const d = { ArrowRight: side(), ArrowLeft: -side() }[e.key]; if (d) { e.preventDefault(); step(d); slides[mod(Math.round(goal), shown.length)].focus({ preventScroll: true }); } };
+  // Leret dengan jari atau tetikus. Gerakan menegak kekal untuk skrol laman.
+  let hold = null, dragged = false;
+  flow.addEventListener("pointerdown", e => { if (e.button || shown.length < 2) return; dragged = false; hold = { x: e.clientX, at: pos, id: e.pointerId }; });
+  flow.addEventListener("pointermove", e => {
+    if (!hold || e.pointerId !== hold.id) return;
+    const dx = e.clientX - hold.x; if (!dragged && Math.abs(dx) < 7) return;
+    if (!dragged) { dragged = true; flow.setPointerCapture(e.pointerId); flow.classList.add("drag"); cancelAnimationFrame(moving); moving = 0; hold.at = pos; }
+    pos = hold.at - dx * side() / (slides[0].offsetWidth * .78);
+    if (!loops()) pos = Math.max(-.35, Math.min(shown.length - .65, pos));
+    place();
+  });
+  function drop(e) {
+    if (!hold || e.pointerId !== hold.id) return;
+    const h = hold; hold = null; flow.classList.remove("drag"); if (!dragged) return;
+    // Leretan pendek pun memadai untuk ke kad seterusnya.
+    const moved = pos - h.at; goal = Math.abs(moved) > .1 && Math.abs(moved) < .5 ? Math.round(h.at) + Math.sign(moved) : Math.round(pos);
+    if (!loops()) goal = Math.max(0, Math.min(shown.length - 1, goal));
+    choose();
+  }
+  flow.addEventListener("pointerup", drop); flow.addEventListener("pointercancel", drop);
+  flow.addEventListener("click", e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+  addEventListener("resize", seekTab); if (document.fonts) document.fonts.addEventListener("loadingdone", seekTab);
+  // Carian tidak mengira baris, bentuk alif, ta marbutah atau huruf besar.
+  const plain = s => s.toLowerCase().replace(/[\u064b-\u065f\u0670\u0640]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+
   /* ---------- komen tanpa nama ---------- */
   const drafts = {}, opened = new Set();
-  const ago = ms => new Intl.DateTimeFormat({ ms: "ms-MY", en: "en-GB", ar: "ar-u-nu-latn" }[lang], { day: "numeric", month: "short", year: "numeric" }).format(ms);
+  const ago = ms => new Intl.DateTimeFormat({ ms: "ms-MY", en: "en-GB", ar: "ar-u-nu-arab" }[lang], { day: "numeric", month: "short", year: "numeric" }).format(ms);
   function feedback(g) {
     const t = T(), box = el("textarea", { className: "field", rows: 2, maxLength: 1000, placeholder: t.fbPh, value: drafts[g.id] || "", dir: "auto", oninput() { drafts[g.id] = box.value; } });
     box.dataset.game = g.id;
@@ -200,15 +276,25 @@
   }
   function renderGames() {
     const at = document.activeElement, typing = at && at.dataset.game && [at.dataset.game, at.selectionStart, at.selectionEnd];
-    const s = $("#search"); s.hidden = games.length < 5;
-    const q = s.hidden ? "" : s.value.trim().toLowerCase(), list = games.filter(g => (g.name + " " + (g.source || "")).toLowerCase().includes(q));
-    seen.disconnect(); fit.disconnect();
-    $("#grid").replaceChildren(...list.map(card));
+    const q = plain($("#search").value.trim()), t = T(), list = games.filter(g => plain(g.name + " " + (g.source || "")).includes(q));
+    $("#search").hidden = !games.length;
+    seen.disconnect(); fit.disconnect(); cancelAnimationFrame(moving); moving = 0; hold = null;
+    shown = list; $("#picker").hidden = !list.length;
+    slides = list.map((g, i) => {
+      const s = el("button", { type: "button", className: "slide", onclick() { mod(Math.round(goal), shown.length) === i ? play(g) : pick(i); } },
+        el("span", { className: "shot" }), el("span", { className: "no" }, el("b", { textContent: two(games.indexOf(g) + 1) }), el("bdi", { textContent: g.source || t.games })),
+        el("span", { className: "cap", textContent: g.name, dir: "auto" }),
+        ...STICKS.map((x, k) => { const n = el("span", { className: "stick s" + k }, el("span", { textContent: x }), el("b", { textContent: t.stick[k] })); n.setAttribute("aria-hidden", "true"); return n; }));
+      s.setAttribute("aria-label", shotLabel(g)); s.style.setProperty("--tone", TONES[games.indexOf(g) % TONES.length]); return s;
+    });
+    flow.replaceChildren(...slides);
+    tabs.replaceChildren(el("i"), ...list.map((g, i) => { const b = el("button", { type: "button", onclick() { pick(i); } }, el("small", { textContent: two(games.indexOf(g) + 1) }), el("bdi", { textContent: g.name })); b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "panel"); return b; }));
+    if (list.length) { pos = goal = Math.max(0, list.findIndex(g => g.id === sel)); choose(true); place(); } else $("#panel").replaceChildren();
     $("#none").hidden = !!list.length; $("#none").textContent = games.length ? T().noMatch : sheetState ? T()["sheet_" + sheetState] : T().noGames;
     $("#draft").hidden = !draft;
     if (typing) { const b = $(`textarea[data-game="${typing[0]}"]`); if (b) { b.focus({ preventScroll: true }); b.setSelectionRange(typing[1], typing[2]); } }
   }
-  $("#search").oninput = renderGames;
+  $("#search").oninput = () => renderGames();
   async function copy(u) { try { await navigator.clipboard.writeText(u); toast(T().copied); } catch (e) { toast(T().copyFail); } }
 
   function play(g) {
@@ -255,12 +341,12 @@
     if (!remoteFailed || !games.length) renderGames();
     renderChart();
   }
-  const nf = (v, o) => new Intl.NumberFormat({ ms: "ms-MY", en: "en-GB", ar: "ar-u-nu-latn" }[lang], o).format(v);
+  const nf = (v, o) => new Intl.NumberFormat({ ms: "ms-MY", en: "en-GB", ar: "ar-u-nu-arab" }[lang], o).format(v);
   function renderChart() {
     const t = T(), data = remote || local, rows = games.map(g => ({ g, n: Number(data[g.id]) || 0 })).sort((a, b) => b.n - a.n);
     const total = rows.reduce((s, r) => s + r.n, 0), box = $("#chart"), pct = n => nf(n / total, { style: "percent", maximumFractionDigits: 0 });
     $("#tableBtn").hidden = !total; $("#tableBtn").setAttribute("aria-pressed", asTable); $("#tableBtn span").textContent = asTable ? t.showBars : t.showTable;
-    $("#scope").textContent = (remoteFailed ? t.statsFail + " " : "") + (total ? (remote ? t.scopeAll : t.scopeLocal)(nf(total) === "1" ? 1 : nf(total)) : "");
+    $("#scope").textContent = (remoteFailed ? t.statsFail + " " : "") + (total ? (remote ? t.scopeAll : t.scopeLocal)(nf(total)) : "");
     if (!total) return box.replaceChildren(el("p", { className: "empty", textContent: t.noPlays }));
     if (asTable) {
       const tb = el("table", {}, el("thead", {}, el("tr", {}, ...[t.colGame, t.colPlays, t.colShare].map(h => { const th = el("th", { textContent: h }); th.scope = "col"; return th; }))),
@@ -272,7 +358,7 @@
       const bar = el("i"); bar.style.inlineSize = r.n / max * 100 + "%"; if (!r.n) bar.hidden = true;
       const li = el("li", { tabIndex: 0, className: r.n === max ? "top" : "" },
         el("span", { className: "lab" }, el("span", { textContent: r.g.emoji || "🎮" }), el("bdi", { textContent: r.g.name })),
-        el("span", { className: "track" }, bar, el("b", { textContent: pct(r.n) })), el("span", { className: "tip", textContent: t.plays(r.n) }));
+        el("span", { className: "track" }, bar, el("b", { textContent: pct(r.n) })), el("span", { className: "tip", textContent: t.plays(nf(r.n)) }));
       return li;
     })));
   }
