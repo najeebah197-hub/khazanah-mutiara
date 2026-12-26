@@ -1,3 +1,3 @@
-// Tampal URL /exec Google Apps Script di sini untuk mengira main SEMUA pelawat.
-// Biarkan kosong: graf hanya mengira main pada peranti masing-masing.
+// Tampal URL Web app Google Apps Script (berakhir dengan /exec) di antara tanda petik.
+// Selepas diisi, senarai permainan dan kiraan main datang daripada Google Sheet.
 window.GAS_URL = "";

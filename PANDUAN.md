@@ -17,16 +17,26 @@ git push -u origin main
 
 3. Di repository: **Settings > Pages > Deploy from a branch > main / (root) > Save**. Tunggu 1-2 minit.
 
-## 2. Masukkan permainan anda
-1. Buka laman, tekan **Urus permainan** di bahagian bawah.
-2. Tampal pautan atau kod `<iframe>` (Canva: Share > Embed), beri nama, tekan **Tambah**.
-3. Tekan **Muat turun games.js**, gantikan `js/games.js`, kemudian push semula.
+## 2. Sambungkan Google Sheet (sekali sahaja)
+1. Buka https://sheet.new dan namakan Sheet itu, contohnya "Khazanah Mutiara".
+2. **Extensions > Apps Script**. Padam kod yang ada, tampal semua isi `Kode.gs`, tekan **Save**.
+3. Pilih fungsi **pasang**, tekan **Run** dan benarkan akses. Helaian "Permainan" akan muncul dalam Sheet.
+4. **Deploy > New deployment > Web app**. Execute as: **Me**. Who has access: **Anyone**. Tekan **Deploy**.
+5. Salin URL yang berakhir dengan `/exec` ke dalam `js/config.js`, kemudian:
 
-Jika preview kosong, laman asal menghalang paparan embed. Simpan tangkapan skrin dalam `assets/` dan isi "Gambar preview", contohnya `assets/kuiz.png`.
+```bash
+git add .
+git commit -m "Sambung Google Sheet"
+git push
+```
 
-## 3. Graf untuk semua pelawat (pilihan)
-Tanpa langkah ini, graf hanya mengira main pada peranti masing-masing.
+## 3. Tambah permainan
+Tampal **Nama** dan **Pautan** dalam satu baris Sheet. Pelawat nampak apabila laman dimuat semula. Tidak perlu GitHub atau deploy semula.
 
-1. Di script.google.com, cipta projek baru dan tampal `Kode.gs`.
-2. **Deploy > New deployment > Web app**. Execute as: **Me**. Who has access: **Anyone**.
-3. Salin URL `/exec` ke dalam `js/config.js`, kemudian push semula.
+- **Dibuat dengan, Emoji, Gambar preview**: pilihan.
+- **Sembunyi**: tanda untuk sorok permainan tanpa memadamnya.
+- **Kali main**: diisi secara automatik.
+- Jika Google Sheet menawarkan untuk menukar pautan kepada tajuk, abaikan sahaja.
+- Jika anda menukar pautan sesuatu permainan, kiraan mainnya kekal.
+
+Kalau kod `Kode.gs` diubah kemudian: **Deploy > Manage deployments > Edit > New version**, supaya URL kekal sama.

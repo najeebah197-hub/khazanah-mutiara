@@ -12,7 +12,10 @@
   const published = window.GAMES || [];
   let draft = store.get("draft");
   if (draft && JSON.stringify(draft) === JSON.stringify(published)) { store.del("draft"); draft = null; }
-  let games = draft || published;
+  // Dengan Apps Script, senarai datang daripada Google Sheet; salinan terakhir dipapar dahulu supaya laman terus terisi.
+  const API = (window.GAS_URL || "").trim();
+  if (API) draft = null;
+  let sheetState = API ? "loading" : "", games = API ? store.get("sheet", []) : draft || published;
   let lang = store.get("lang"); if (!LANGS[lang]) lang = "ms";
   let name = store.get("name", ""), local = store.get("plays", {}), remote = null, remoteFailed = false, asTable = false;
   const T = () => TEXT[lang];
@@ -100,7 +103,7 @@
     raw = raw.trim();
     if (/<iframe/i.test(raw)) { const f = new DOMParser().parseFromString(raw, "text/html").querySelector("iframe"); raw = (f && f.getAttribute("src") || "").trim(); if (raw.startsWith("//")) raw = "https:" + raw; }
     if (/^contoh\/[\w-]+\.html$/.test(raw)) return raw;
-    try { const u = new URL(raw); if (u.protocol !== "https:" && u.protocol !== "http:") return ""; if (/(^|\.)canva\.com$/.test(u.hostname) && u.search === "?embed") u.search = ""; return u.href; } catch (e) { return ""; }
+    try { const u = new URL(raw); if (u.protocol !== "https:" && u.protocol !== "http:") return ""; if (/(^|\.)canva\.com$/.test(u.hostname) && u.pathname.startsWith("/design/")) { u.search = ""; u.pathname = u.pathname.replace(/\/edit\/?$/, "/view"); } return u.href; } catch (e) { return ""; }
   }
   function frame(g) {
     const f = el("iframe", { src: embedUrl(g.url), title: g.name, allow: "fullscreen; autoplay; microphone; camera", referrerPolicy: "strict-origin-when-cross-origin" });
@@ -144,7 +147,7 @@
     const q = s.hidden ? "" : s.value.trim().toLowerCase(), list = games.filter(g => (g.name + " " + (g.source || "")).toLowerCase().includes(q));
     seen.disconnect(); fit.disconnect();
     $("#grid").replaceChildren(...list.map(card));
-    $("#none").hidden = !!list.length; $("#none").textContent = games.length ? T().noMatch : T().noGames;
+    $("#none").hidden = !!list.length; $("#none").textContent = games.length ? T().noMatch : sheetState ? T()["sheet_" + sheetState] : T().noGames;
     $("#draft").hidden = !draft;
   }
   $("#search").oninput = renderGames;
@@ -172,12 +175,21 @@
   function count(g) {
     local[g.id] = (local[g.id] || 0) + 1; store.set("plays", local);
     if (remote) remote[g.id] = (remote[g.id] || 0) + 1;
-    if (window.GAS_URL && !draft) fetch(GAS_URL, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ id: g.id }) }).catch(() => {});
+    if (API) fetch(API, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ id: g.id }) }).catch(() => {});
     renderChart();
   }
   async function loadRemote() {
-    if (!window.GAS_URL) return;
-    try { const r = await (await fetch(GAS_URL)).json(); if (!r.ok) throw 0; remote = r.plays; } catch (e) { remoteFailed = true; }
+    if (!API) return;
+    try {
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
+      const r = await (await fetch(API, { signal: stop.signal })).json(); clearTimeout(timer);
+      if (!r.ok) throw new Error(r.message);
+      remote = r.plays; sheetState = "empty";
+      const list = r.games.map(g => ({ ...g, url: parseInput(g.url) })).filter(g => g.url).map(g => ({ ...g, name: g.name || new URL(abs(g.url)).hostname }));
+      if (JSON.stringify(list) !== JSON.stringify(games)) { games = list; store.set("sheet", list); }
+      else if (list.length) return renderChart();
+    } catch (e) { console.warn("Google Sheet:", e.message); remoteFailed = true; sheetState = "fail"; }
+    if (!remoteFailed || !games.length) renderGames();
     renderChart();
   }
   const nf = (v, o) => new Intl.NumberFormat({ ms: "ms-MY", en: "en-GB", ar: "ar-u-nu-latn" }[lang], o).format(v);
@@ -206,6 +218,7 @@
   /* ---------- urus permainan ---------- */
   var editing = null;
   const openAdmin = () => { renderAdmin(); $("#admin").showModal(); };
+  $("#manageBtn").hidden = !!API;
   $("#manageBtn").onclick = $("#draftOpen").onclick = openAdmin; $("#aClose").onclick = () => $("#admin").close();
   function setGames(list) { games = draft = list; store.set("draft", list); renderGames(); renderChart(); renderAdmin(); }
   function endEdit() { editing = null; $("#aForm").reset(); $("#aErr").textContent = ""; $("#aCancel").hidden = true; $("#aSubmit").textContent = T().add; }
