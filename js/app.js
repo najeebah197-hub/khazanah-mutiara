@@ -132,9 +132,10 @@
     const t = T(), url = abs(g.url), shot = el("button", { type: "button", className: "shot", onclick() { play(g); } });
     shot.setAttribute("aria-label", t.play + ": " + g.name); shot.dataset.snd = "play";
     shot.append(el("span", { className: "poster", textContent: g.emoji || "🎮" }));
-    const blocked = isBlocked(g), pic = g.image || (blocked && g.shot);
+    const blocked = isBlocked(g), pic = g.image || (window.PREVIEWS || {})[g.url] || (blocked && g.shot);
     if (blocked) shot.setAttribute("aria-label", `${t.play}: ${g.name} (${t.newTab})`);
-    if (pic) shot.append(el("img", { src: pic, alt: "", loading: "lazy", referrerPolicy: "no-referrer", className: g.image ? "" : "whole", onerror() { this.remove(); } }));
+    if (pic) shot.append(el("img", { src: pic, alt: "", loading: "lazy", referrerPolicy: "no-referrer",
+      onload() { const r = this.naturalWidth / this.naturalHeight; this.classList.toggle("whole", r > 1.7 || r < 1.5); }, onerror() { this.remove(); } }));
     else if (!blocked) { shot.game = g; seen.observe(shot); fit.observe(shot); }
     const qr = el("button", { type: "button", className: "qr", innerHTML: qrSvg(url), title: t.enlarge, onclick() { bigQr(g); } }); qr.setAttribute("aria-label", t.enlarge + ": " + g.name);
     const go = el("button", { type: "button", className: "gold", onclick() { play(g); } }, el("span", { textContent: t.play + (blocked ? " ↗" : "") })); if (blocked) go.title = t.newTab; go.dataset.snd = "play";
