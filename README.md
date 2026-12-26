@@ -8,4 +8,4 @@ Himpunan permainan pembelajaran (HTML/CSS/JS sahaja, tiada langkah build).
 - `contoh/`: tiga permainan contoh. Boleh dibuang selepas permainan sebenar ditambah.
 
 Kredit: idea suis tiga mod daripada Takagi-Dev-content/Contents-Code. Kod QR: qrcode-generator (MIT, Kazuhiko Arase).
-- `.github/workflows/preview.yml`: setiap 30 minit, ambil tangkapan skrin permainan yang menghalang paparan dan belum ada gambar. Disimpan dalam `assets/preview/`. Untuk ambil semula: Actions > Gambar preview automatik > Run workflow.
+- `.github/workflows/preview.yml`: setiap 5 minit, ambil tangkapan skrin permainan yang menghalang paparan dan belum ada gambar. Disimpan dalam `assets/preview/`. Untuk ambil semula: Actions > Gambar preview automatik > Run workflow.
