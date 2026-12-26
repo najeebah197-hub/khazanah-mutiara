@@ -36,15 +36,15 @@ jobs:
           npm install --silent --no-save --prefix "$RUNNER_TEMP/pw" playwright-core@1
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node .github/skrip/ambil-preview.js
       - name: Simpan dan terbitkan
-        if: steps.semak.outputs.jumlah != '0'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add assets/preview
+          mkdir -p assets/preview data
+          git add assets/preview data
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Tambah gambar preview automatik"
+          git commit -m "Kemas kini preview dan senarai permainan"
           git pull --rebase origin main
           git push
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

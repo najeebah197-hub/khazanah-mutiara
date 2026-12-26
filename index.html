@@ -11,7 +11,9 @@
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap">
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
 <script>try{document.documentElement.dataset.mood=localStorage.getItem("nm-mood")||"light"}catch(e){}</script>
 </head>
@@ -19,7 +21,7 @@
 <div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
 <header class="bar glass">
-  <a class="brand" href="#atas"><img src="assets/icon-180.png" alt="" width="44" height="44"><span class="name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></span></a>
+  <a class="brand" href="#atas"><img src="assets/icon-96.webp" alt="" width="44" height="44"><span class="name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></span></a>
   <div class="tools">
     <div class="seg" id="langs" role="group" data-i18n-label="language"></div>
     <button class="round" id="fontBtn" aria-expanded="false" aria-controls="fontPop" data-i18n-label="font"><b aria-hidden="true">Aa</b></button>
@@ -41,15 +43,17 @@
 <main id="atas">
   <section class="hero">
     <div class="hello">
-      <p class="greet" id="greet"></p>
+      <div class="who"><p class="greet" id="greet"></p>
+        <button class="linkish" id="nameEdit" data-i18n="editName" hidden></button><button class="linkish" id="nameLeave" data-i18n="leave" hidden></button></div>
       <h1 data-i18n="headline"></h1>
       <p class="lead" data-i18n="lead"></p>
       <div class="row">
         <a class="gold" href="#permainan"><span data-i18n="choose"></span></a>
         <a class="ink" href="#graf"><span data-i18n="seeChart"></span></a>
       </div>
+      <a class="visline" id="visLine" href="#pelawat" hidden></a>
     </div>
-    <div class="portrait"><img src="assets/watak.webp" width="900" height="1192" data-i18n-alt="portrait" alt=""></div>
+    <div class="portrait"><img src="assets/watak-600.webp" srcset="assets/watak-600.webp 600w, assets/watak.webp 900w" sizes="(max-width:900px) 72vw, 430px" fetchpriority="high" width="900" height="1192" data-i18n-alt="portrait" alt=""></div>
   </section>
 
   <svg class="strand" viewBox="0 0 1200 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="mutiara" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff"/><stop offset=".38" stop-color="#fbf4f1"/><stop offset=".66" stop-color="#e3daf3"/><stop offset=".86" stop-color="#c3d8e6"/><stop offset="1" stop-color="#b3a6cc"/></radialGradient></defs><path d="M-2 -34Q600 138 1202 -34" fill="none"/><g fill="url(#mutiara)"><circle cx="170" cy="8.0" r="4.0"/><circle cx="203" cy="14.5" r="4.4"/><circle cx="236" cy="20.5" r="4.8"/><circle cx="269" cy="26.0" r="5.3"/><circle cx="302" cy="30.9" r="5.8"/><circle cx="335" cy="35.3" r="6.3"/><circle cx="368" cy="39.2" r="6.8"/><circle cx="402" cy="42.6" r="7.3"/><circle cx="435" cy="45.5" r="7.8"/><circle cx="468" cy="47.8" r="8.3"/><circle cx="501" cy="49.7" r="8.9"/><circle cx="534" cy="51.0" r="9.4"/><circle cx="567" cy="51.7" r="10.0"/><circle cx="600" cy="52.0" r="10.5"/><circle cx="633" cy="51.7" r="10.0"/><circle cx="666" cy="51.0" r="9.4"/><circle cx="699" cy="49.7" r="8.9"/><circle cx="732" cy="47.8" r="8.3"/><circle cx="765" cy="45.5" r="7.8"/><circle cx="798" cy="42.6" r="7.3"/><circle cx="832" cy="39.2" r="6.8"/><circle cx="865" cy="35.3" r="6.3"/><circle cx="898" cy="30.9" r="5.8"/><circle cx="931" cy="26.0" r="5.3"/><circle cx="964" cy="20.5" r="4.8"/><circle cx="997" cy="14.5" r="4.4"/><circle cx="1030" cy="8.0" r="4.0"/></g></svg>
@@ -70,18 +74,30 @@
       <div id="chart"></div>
     </div>
   </section>
+
+  <section id="pelawat" hidden>
+    <div class="head"><h2 data-i18n="visitorsTitle"></h2></div>
+    <div class="glass chartbox visitors">
+      <p class="total"><b id="visTotal"></b><span data-i18n="visitorsTotal"></span></p>
+      <div id="visList"></div>
+      <p class="hint" data-i18n="visitorsNote"></p>
+    </div>
+  </section>
 </main>
 
 <footer><p class="kufi name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></p><button class="linkish" id="manageBtn" data-i18n="manage"></button></footer>
 
 <!-- Skrin alu-aluan -->
 <dialog id="welcome" class="welcome glass">
-  <form method="dialog">
-    <img src="assets/icon-512.png" alt="" width="150" height="150">
+  <form method="dialog" novalidate>
+    <img src="assets/icon-300.webp" alt="" width="150" height="150">
     <p class="kufi name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></p>
     <p class="greet" id="wGreet"></p>
-    <label><span data-i18n="askName"></span><input class="field" id="wName" maxlength="24" autocomplete="off"></label>
-    <button class="gold" id="wStart" value="go" autofocus><span data-i18n="start"></span></button>
+    <label><span data-i18n="askName"></span><input class="field" id="wName" maxlength="24" autocomplete="off" required autofocus aria-describedby="wErr wPriv"></label>
+    <p class="err" id="wErr" role="alert"></p>
+    <p class="hint" id="wPriv" data-i18n="namePrivate"></p>
+    <button class="gold" id="wStart" value="go"><span></span></button>
+    <button type="button" class="linkish" id="wCancel" data-i18n="cancel" hidden></button>
     <div class="row" id="wLangs"></div>
     <p class="hint" data-i18n="soundHint"></p>
   </form>
@@ -122,11 +138,11 @@
 
 <div id="fx" popover="manual" aria-hidden="true"><div id="spot"></div></div>
 <div class="toast" id="toast" role="status"></div>
-<script src="js/config.js"></script>
-<script src="js/games.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/qrcode.js"></script>
-<script src="js/app.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/games.js"></script>
+<script defer src="js/i18n.js"></script>
+<script defer src="js/audio.js"></script>
+<script defer src="js/qrcode.js"></script>
+<script defer src="js/app.js"></script>
 </body>
 </html>

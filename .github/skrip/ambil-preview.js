@@ -1,4 +1,5 @@
-// Ambil tangkapan skrin untuk permainan dalam Google Sheet yang belum ada sebarang gambar preview.
+// Ambil tangkapan skrin untuk permainan dalam Google Sheet yang belum ada sebarang gambar preview,
+// dan simpan senarai permainan (data/senarai.json) supaya laman terus terisi untuk pelawat kali pertama.
 // Hasil: assets/preview/<id>.jpg (id datang daripada Apps Script).
 const fs = require("fs"), path = require("path");
 const AKAR = path.join(__dirname, "../.."), DIR = path.join(AKAR, "assets/preview");
@@ -9,8 +10,9 @@ async function senarai() {
   if (!api) throw new Error("URL Apps Script tiada dalam js/config.js");
   const r = await (await fetch(api, { signal: AbortSignal.timeout(60000) })).json();
   if (!r.ok) throw new Error("Apps Script: " + r.message);
-  return r.games.filter(g => /^[a-f0-9]{12}$/.test(g.id) && /^https:\/\//.test(g.url) && !g.image && !g.shot
-    && (g.blocked || /(^|\.)canva\.site$/.test(new URL(g.url).hostname))
+  const simpan = r.games.map(({ nota, ...g }) => g);
+  if (simpan.length) { fs.mkdirSync(path.join(AKAR, "data"), { recursive: true }); fs.writeFileSync(path.join(AKAR, "data/senarai.json"), JSON.stringify(simpan, null, 1) + "\n"); }
+  return r.games.filter(g => /^[a-f0-9]{12}$/.test(g.id) && /^https:\/\//.test(g.url) && !g.image && !(g.blocked && g.shot)
     && (SEMULA || !fs.existsSync(path.join(DIR, g.id + ".jpg")))).slice(0, HAD);
 }
 

@@ -16,8 +16,9 @@
   const API = (window.GAS_URL || "").trim();
   if (API) draft = null;
   let sheetState = API ? "loading" : "", games = API ? store.get("sheet", []) : draft || published;
+  const past = API && store.get("data") || {};
   let lang = store.get("lang"); if (!LANGS[lang]) lang = "ms";
-  let name = store.get("name", ""), local = store.get("plays", {}), remote = null, remoteFailed = false, asTable = false;
+  let name = store.get("name", ""), local = store.get("plays", {}), remote = past.plays || null, visitors = past.visitors || null, comments = past.comments || null, remoteFailed = false, asTable = false;
   const T = () => TEXT[lang];
 
   /* ---------- bahasa, tulisan, sapaan ---------- */
@@ -36,21 +37,26 @@
     const h = new Date().getHours(), t = T(), part = h < 5 ? "night" : h < 12 ? "morning" : h < 14 ? "noon" : h < 19 ? "evening" : "night";
     return t.salam + t.comma + t[part] + t.comma;
   }
+  function greet() {
+    const t = T();
+    $("#greet").replaceChildren(greeting(), el("bdi", { textContent: name || t.visitor }), " 👋");
+    $("#nameEdit").hidden = $("#nameLeave").hidden = !name; $("#wStart span").textContent = name ? t.saveName : t.start; if ($("#wErr").textContent) $("#wErr").textContent = t.nameNeeded;
+    $("#wGreet").textContent = greeting().slice(0, -t.comma.length) + "!";
+  }
   function applyLang() {
     const t = T(); root.lang = lang; root.dir = LANGS[lang].dir;
     document.querySelectorAll("[data-i18n]").forEach(n => n.textContent = t[n.dataset.i18n]);
     document.querySelectorAll("[data-i18n-label]").forEach(n => { n.setAttribute("aria-label", t[n.dataset.i18nLabel]); if (n.tagName === "BUTTON") n.title = t[n.dataset.i18nLabel]; });
     document.querySelectorAll("[data-i18n-ph]").forEach(n => n.placeholder = t[n.dataset.i18nPh]);
     document.querySelectorAll("[data-i18n-alt]").forEach(n => n.alt = t[n.dataset.i18nAlt]);
-    $("#greet").replaceChildren(greeting(), el("bdi", { textContent: name || t.visitor }), " 👋");
-    $("#wGreet").textContent = greeting().slice(0, -t.comma.length) + "!";
+    greet();
     const mk = (cls, key) => Object.keys(LANGS).map(c => {
       const b = el("button", { type: "button", className: cls, lang: c, onclick() { setLang(c); } }, el("span", { textContent: LANGS[c][key] }));
       b.setAttribute("aria-pressed", c === lang); if (key === "label") b.setAttribute("aria-label", LANGS[c].full); return b;
     });
     $("#langs").replaceChildren(...mk("", "label")); $("#wLangs").replaceChildren(...mk("ink small", "full"));
     $("#aSubmit").textContent = editing ? t.save : t.add;
-    applyFont(); renderGames(); renderChart(); renderAdmin();
+    applyFont(); renderGames(); renderChart(); renderVisitors(); renderAdmin();
   }
   function setLang(c) {
     const box = document.activeElement && document.activeElement.parentElement;
@@ -112,7 +118,9 @@
     f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock");
     return f;
   }
-  function qrSvg(text) {
+  const qrs = {};
+  const qrSvg = text => qrs[text] = qrs[text] || makeQr(text);
+  function makeQr(text) {
     const q = qrcode(0, "M"); q.addData(unescape(encodeURIComponent(text))); q.make();
     const n = q.getModuleCount(), size = n + 8; let d = "";
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
@@ -133,13 +141,14 @@
     shot.setAttribute("aria-label", t.play + ": " + g.name); shot.dataset.snd = "play";
     shot.append(el("span", { className: "poster", textContent: g.emoji || "🎮" }));
     const blocked = isBlocked(g);
-    // Turutan gambar: Sheet, gambar wakil laman, tangkapan skrin automatik (.github/workflows/preview.yml), kemudian emoji.
-    const pics = [g.image, ...(blocked ? [g.shot, API && `assets/preview/${g.id}.jpg`] : [])].filter(Boolean);
+    // Turutan gambar: Sheet, gambar wakil laman, tangkapan skrin automatik (.github/workflows/preview.yml), kemudian preview hidup atau emoji.
+    const live = () => { if (!blocked) { shot.game = g; seen.observe(shot); fit.observe(shot); } };
+    const pics = [g.image, blocked && g.shot, API && `assets/preview/${g.id}.jpg`].filter(Boolean);
     if (blocked) shot.setAttribute("aria-label", `${t.play}: ${g.name} (${t.newTab})`);
     if (pics.length) shot.append(el("img", { src: pics.shift(), alt: "", loading: "lazy", referrerPolicy: "no-referrer",
       onload() { const r = this.naturalWidth / this.naturalHeight; this.classList.toggle("whole", r > 1.7 || r < 1.5); },
-      onerror() { if (pics.length) this.src = pics.shift(); else this.remove(); } }));
-    else if (!blocked) { shot.game = g; seen.observe(shot); fit.observe(shot); }
+      onerror() { if (pics.length) this.src = pics.shift(); else { this.remove(); live(); } } }));
+    else live();
     const qr = el("button", { type: "button", className: "qr", innerHTML: qrSvg(url), title: t.enlarge, onclick() { bigQr(g); } }); qr.setAttribute("aria-label", t.enlarge + ": " + g.name);
     const go = el("button", { type: "button", className: "gold", onclick() { play(g); } }, el("span", { textContent: t.play + (blocked ? " ↗" : "") })); if (blocked) go.title = t.newTab; go.dataset.snd = "play";
     return el("article", { className: "card glass" }, shot,
@@ -148,15 +157,56 @@
         go,
         el("div", { className: "share" }, qr, el("div", {},
           el("a", { className: "url", href: url, target: "_blank", rel: "noopener", dir: "ltr", textContent: url.replace(/^https?:\/\//, "") , onclick() { count(g); } }),
-          el("button", { type: "button", className: "ink small", onclick() { copy(url); } }, el("span", { textContent: t.copy }))))));
+          el("button", { type: "button", className: "ink small", onclick() { copy(url); } }, el("span", { textContent: t.copy }))))),
+      comments ? feedback(g) : "");
+  }
+  /* ---------- komen tanpa nama ---------- */
+  const drafts = {}, opened = new Set();
+  const ago = ms => new Intl.DateTimeFormat({ ms: "ms-MY", en: "en-GB", ar: "ar-u-nu-latn" }[lang], { day: "numeric", month: "short", year: "numeric" }).format(ms);
+  function feedback(g) {
+    const t = T(), box = el("textarea", { className: "field", rows: 2, maxLength: 1000, placeholder: t.fbPh, value: drafts[g.id] || "", dir: "auto", oninput() { drafts[g.id] = box.value; } });
+    box.dataset.game = g.id;
+    const note = el("p", { className: "hint", id: "fb-" + g.id, textContent: "🔒 " + t.fbNote }); box.setAttribute("aria-describedby", note.id);
+    const send = el("button", { className: "ink small" }, el("span", { textContent: t.fbSend }));
+    const sum = el("summary"), list = el("ul"), more = el("button", { type: "button", className: "linkish", textContent: t.fbMore, onclick() { all(true); } });
+    const old = el("details", { open: opened.has(g.id), ontoggle() { old.open ? opened.add(g.id) : opened.delete(g.id); } }, sum, list, more);
+    const none = el("p", { className: "hint", textContent: t.fbNone });
+    function draw() {
+      const c = comments[g.id] || { n: 0, list: [] };
+      sum.textContent = t.fbView(nf(c.n)); old.hidden = !c.n; none.hidden = !!c.n; more.hidden = c.list.length >= c.n;
+      list.replaceChildren(...c.list.map(k => el("li", {}, el("p", { textContent: k.text, dir: "auto" }), el("small", { textContent: t.fbAnon + " · " + ago(k.t) }))));
+    }
+    async function all() {
+      more.disabled = true;
+      try { const r = await (await fetch(API + "?komen=" + g.id)).json(); if (!r.ok) throw 0; comments[g.id] = { n: r.list.length, list: r.list }; draw(); }
+      catch (e) { toast(t.sheet_fail); }
+      more.disabled = false;
+    }
+    const form = el("form", { className: "fb", async onsubmit(e) {
+      e.preventDefault(); const text = box.value.trim(); if (!text) return box.focus();
+      // Komen terus dipapar; jika penghantaran gagal, teks dikembalikan ke dalam kotak.
+      const k = { t: Date.now(), text }, c = comments[g.id] = comments[g.id] || { n: 0, list: [] };
+      c.list.unshift(k); c.n++; box.value = drafts[g.id] = ""; opened.add(g.id); old.open = true; draw();
+      try {
+        const r = await (await fetch(API, { method: "POST", body: JSON.stringify({ type: "komen", id: g.id, text }) })).json();
+        if (!r.ok) throw 0; toast(T().fbThanks);
+      } catch (err) {
+        const now = comments[g.id], i = now ? now.list.indexOf(k) : -1; if (i >= 0) { now.list.splice(i, 1); now.n--; }
+        if (!drafts[g.id]) drafts[g.id] = text;
+        toast(T().fbFail); if (box.isConnected) { box.value = drafts[g.id]; draw(); } else renderGames();
+      }
+    } }, el("label", {}, el("span", { textContent: "💬 " + t.fbLabel }), box), note, send, none, old);
+    draw(); return form;
   }
   function renderGames() {
+    const at = document.activeElement, typing = at && at.dataset.game && [at.dataset.game, at.selectionStart, at.selectionEnd];
     const s = $("#search"); s.hidden = games.length < 5;
     const q = s.hidden ? "" : s.value.trim().toLowerCase(), list = games.filter(g => (g.name + " " + (g.source || "")).toLowerCase().includes(q));
     seen.disconnect(); fit.disconnect();
     $("#grid").replaceChildren(...list.map(card));
     $("#none").hidden = !!list.length; $("#none").textContent = games.length ? T().noMatch : sheetState ? T()["sheet_" + sheetState] : T().noGames;
     $("#draft").hidden = !draft;
+    if (typing) { const b = $(`textarea[data-game="${typing[0]}"]`); if (b) { b.focus({ preventScroll: true }); b.setSelectionRange(typing[1], typing[2]); } }
   }
   $("#search").oninput = renderGames;
   async function copy(u) { try { await navigator.clipboard.writeText(u); toast(T().copied); } catch (e) { toast(T().copyFail); } }
@@ -187,16 +237,20 @@
     if (API) fetch(API, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ id: g.id }) }).catch(() => {});
     renderChart();
   }
+  const clean = list => list.map(g => ({ ...g, url: parseInput(g.url) })).filter(g => g.url).map(g => ({ ...g, name: g.name || new URL(abs(g.url)).hostname }));
   async function loadRemote() {
     if (!API) return;
+    // Pelawat kali pertama: papar senarai simpanan di GitHub dahulu sementara Google Sheet menjawab.
+    if (!games.length) fetch("data/senarai.json").then(r => r.ok ? r.json() : []).then(l => { if (sheetState === "loading" && !games.length && l.length) { games = clean(l); renderGames(); renderChart(); } }).catch(() => {});
     try {
       const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
       const r = await (await fetch(API, { signal: stop.signal })).json(); clearTimeout(timer);
       if (!r.ok) throw new Error(r.message);
-      remote = r.plays; sheetState = "empty";
-      const list = r.games.map(g => ({ ...g, url: parseInput(g.url) })).filter(g => g.url).map(g => ({ ...g, name: g.name || new URL(abs(g.url)).hostname }));
-      if (JSON.stringify(list) !== JSON.stringify(games)) { games = list; store.set("sheet", list); }
-      else if (list.length) return renderChart();
+      const was = JSON.stringify([games, comments]), list = clean(r.games);
+      remote = r.plays; visitors = r.visitors || null; comments = r.comments || null; sheetState = "empty";
+      store.set("sheet", list); store.set("data", { plays: remote, visitors, comments });
+      games = list; renderVisitors(); countVisit();
+      if (list.length && was === JSON.stringify([games, comments])) return renderChart();
     } catch (e) { console.warn("Google Sheet:", e.message); remoteFailed = true; sheetState = "fail"; }
     if (!remoteFailed || !games.length) renderGames();
     renderChart();
@@ -221,6 +275,33 @@
         el("span", { className: "track" }, bar, el("b", { textContent: pct(r.n) })), el("span", { className: "tip", textContent: t.plays(r.n) }));
       return li;
     })));
+  }
+  /* ---------- pelawat ---------- */
+  // Satu peranti dikira sekali, dan sekali lagi hanya jika orang lain masuk selepas "Keluar". Nama tidak dihantar.
+  let counting = false;
+  async function countVisit() {
+    if (!API || !visitors || !name || counting || store.get("counted")) return;
+    counting = true;
+    try {
+      if (!window.NEGARA) await new Promise((ok, no) => document.head.append(el("script", { src: "js/negara.js", onload: ok, onerror: no })));
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone, cc = Object.keys(NEGARA).find(c => NEGARA[c].split(" ").includes(zone)) || "ZZ";
+      const r = await (await fetch(API, { method: "POST", body: JSON.stringify({ type: "lawat", cc }) })).json();
+      if (r.ok) { store.set("counted", 1); visitors[cc] = (visitors[cc] || 0) + 1; renderVisitors(); }
+    } catch (e) { console.warn("Pelawat:", e.message); }
+    counting = false;
+  }
+  function renderVisitors() {
+    const t = T(), v = visitors || {}, rows = Object.keys(v).map(c => ({ c, n: v[c] })).sort((a, b) => b.n - a.n), total = rows.reduce((s, r) => s + r.n, 0);
+    $("#pelawat").hidden = !visitors; $("#visLine").hidden = !total;
+    if (!visitors) return;
+    const names = new Intl.DisplayNames([lang], { type: "region" }), places = rows.filter(r => r.c !== "ZZ").length;
+    $("#visLine").textContent = "🌏 " + t.visitorsLine(nf(total), nf(places)); $("#visTotal").textContent = nf(total);
+    $("#visList").replaceChildren(total ? el("ul", { className: "bars" }, ...rows.map(r => {
+      const bar = el("i"); bar.style.inlineSize = r.n / rows[0].n * 100 + "%";
+      return el("li", { tabIndex: 0, className: r.n === rows[0].n ? "top" : "" },
+        el("span", { className: "lab" }, el("span", { className: "cc", textContent: r.c === "ZZ" ? "🌐" : r.c, ariaHidden: "true" }), el("bdi", { textContent: r.c === "ZZ" ? t.otherPlace : names.of(r.c) })),
+        el("span", { className: "track" }, bar, el("b", { textContent: nf(r.n) })), el("span", { className: "tip", textContent: t.visitors(nf(r.n)) + " · " + nf(r.n / total, { style: "percent", maximumFractionDigits: 0 }) }));
+    })) : el("p", { className: "empty", textContent: t.visitorsNone }));
   }
   $("#tableBtn").onclick = () => { asTable = !asTable; renderChart(); };
 
@@ -254,7 +335,23 @@
   document.addEventListener("pointerdown", e => { if (!pop.contains(e.target) && !fb.contains(e.target)) showPop(false); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { showPop(false); fb.focus(); } });
   document.querySelectorAll("#qrBig, #admin").forEach(d => { let down; d.onpointerdown = e => down = e.target === d; d.onclick = e => { if (down && e.target === d) d.close(); }; });
-  $("#welcome").onclose = () => { name = $("#wName").value.trim(); store.set("name", name); store.set("met", 1); applyLang(); };
+  // Nama wajib: skrin ini tidak boleh ditutup selagi nama belum diisi.
+  const welcome = $("#welcome"), wName = $("#wName");
+  function askName() { wName.value = name; $("#wErr").textContent = ""; wName.removeAttribute("aria-invalid"); $("#wCancel").hidden = !name; welcome.returnValue = ""; applyWelcome(); if (!welcome.open) welcome.showModal(); wName.focus(); wName.select(); }
+  const applyWelcome = () => $("#wStart span").textContent = name ? T().saveName : T().start;
+  welcome.querySelector("form").onsubmit = e => {
+    if (wName.value.trim()) return;
+    e.preventDefault(); $("#wErr").textContent = T().nameNeeded; wName.setAttribute("aria-invalid", "true"); wName.focus();
+  };
+  wName.oninput = () => { $("#wErr").textContent = ""; wName.removeAttribute("aria-invalid"); };
+  welcome.oncancel = e => { if (!name) e.preventDefault(); };
+  welcome.onclose = () => {
+    if (welcome.returnValue === "go" && wName.value.trim()) { name = wName.value.trim(); store.set("name", name); greet(); countVisit(); }
+    else if (!name) askName();
+  };
+  $("#wCancel").onclick = () => welcome.close("");
+  $("#nameEdit").onclick = askName;
+  $("#nameLeave").onclick = () => { name = ""; store.del("name"); store.del("counted"); greet(); toast(T().bye); askName(); };
 
   /* ---------- penunjuk berkilau ---------- */
   // Lapisan popover supaya kilauan kekal di atas dialog yang terbuka.
@@ -284,8 +381,8 @@
     b.classList.remove("kilau"); void b.offsetWidth; b.classList.add("kilau"); setTimeout(() => b.classList.remove("kilau"), 650);
   }, { passive: true });
   raise();
-  new MutationObserver(ms => { if (ms.some(m => m.target.open)) raise(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+  new MutationObserver(ms => { if (ms.some(m => m.target.tagName === "DIALOG" && m.target.open)) raise(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
 
   setMood(root.dataset.mood, true); applyLang(); loadRemote();
-  if (!store.get("met")) $("#welcome").showModal();
+  if (!name) askName();
 })();
