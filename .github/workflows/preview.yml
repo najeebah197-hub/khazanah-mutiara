@@ -1,0 +1,50 @@
+name: Gambar preview automatik
+
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+    inputs:
+      semula:
+        description: Ambil semula semua gambar
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: [".github/**"]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: preview
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SEMULA: ${{ inputs.semula || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: semak
+        run: node .github/skrip/ambil-preview.js semak
+      - name: Ambil gambar
+        if: steps.semak.outputs.jumlah != '0'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji
+          npm install --silent --no-save --prefix "$RUNNER_TEMP/pw" playwright-core@1
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node .github/skrip/ambil-preview.js
+      - name: Simpan dan terbitkan
+        if: steps.semak.outputs.jumlah != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add assets/preview
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Tambah gambar preview automatik"
+          git pull --rebase origin main
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

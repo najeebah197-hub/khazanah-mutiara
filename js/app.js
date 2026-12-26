@@ -132,10 +132,13 @@
     const t = T(), url = abs(g.url), shot = el("button", { type: "button", className: "shot", onclick() { play(g); } });
     shot.setAttribute("aria-label", t.play + ": " + g.name); shot.dataset.snd = "play";
     shot.append(el("span", { className: "poster", textContent: g.emoji || "🎮" }));
-    const blocked = isBlocked(g), pic = g.image || (window.PREVIEWS || {})[g.url] || (blocked && g.shot);
+    const blocked = isBlocked(g);
+    // Turutan gambar: Sheet, gambar wakil laman, tangkapan skrin automatik (.github/workflows/preview.yml), kemudian emoji.
+    const pics = [g.image, ...(blocked ? [g.shot, (window.PREVIEWS || {})[g.url], API && `assets/preview/${g.id}.jpg`] : [])].filter(Boolean);
     if (blocked) shot.setAttribute("aria-label", `${t.play}: ${g.name} (${t.newTab})`);
-    if (pic) shot.append(el("img", { src: pic, alt: "", loading: "lazy", referrerPolicy: "no-referrer",
-      onload() { const r = this.naturalWidth / this.naturalHeight; this.classList.toggle("whole", r > 1.7 || r < 1.5); }, onerror() { this.remove(); } }));
+    if (pics.length) shot.append(el("img", { src: pics.shift(), alt: "", loading: "lazy", referrerPolicy: "no-referrer",
+      onload() { const r = this.naturalWidth / this.naturalHeight; this.classList.toggle("whole", r > 1.7 || r < 1.5); },
+      onerror() { if (pics.length) this.src = pics.shift(); else this.remove(); } }));
     else if (!blocked) { shot.game = g; seen.observe(shot); fit.observe(shot); }
     const qr = el("button", { type: "button", className: "qr", innerHTML: qrSvg(url), title: t.enlarge, onclick() { bigQr(g); } }); qr.setAttribute("aria-label", t.enlarge + ": " + g.name);
     const go = el("button", { type: "button", className: "gold", onclick() { play(g); } }, el("span", { textContent: t.play + (blocked ? " ↗" : "") })); if (blocked) go.title = t.newTab; go.dataset.snd = "play";
