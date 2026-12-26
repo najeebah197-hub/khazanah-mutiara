@@ -134,7 +134,7 @@
     shot.append(el("span", { className: "poster", textContent: g.emoji || "🎮" }));
     const blocked = isBlocked(g);
     // Turutan gambar: Sheet, gambar wakil laman, tangkapan skrin automatik (.github/workflows/preview.yml), kemudian emoji.
-    const pics = [g.image, ...(blocked ? [g.shot, (window.PREVIEWS || {})[g.url], API && `assets/preview/${g.id}.jpg`] : [])].filter(Boolean);
+    const pics = [g.image, ...(blocked ? [g.shot, API && `assets/preview/${g.id}.jpg`] : [])].filter(Boolean);
     if (blocked) shot.setAttribute("aria-label", `${t.play}: ${g.name} (${t.newTab})`);
     if (pics.length) shot.append(el("img", { src: pics.shift(), alt: "", loading: "lazy", referrerPolicy: "no-referrer",
       onload() { const r = this.naturalWidth / this.naturalHeight; this.classList.toggle("whole", r > 1.7 || r < 1.5); },
