@@ -66,7 +66,7 @@
   "emoji": "",
   "url": "https://najeebah197-hub.github.io/lucky-draw-interaktif/",
   "image": "",
-  "shot": "",
+  "shot": "https://najeebah197-hub.github.io/lucky-draw-interaktif/preview.png",
   "blocked": false
  },
  {
@@ -118,5 +118,15 @@
   "image": "",
   "shot": "",
   "blocked": true
+ },
+ {
+  "id": "1648623b5c5e",
+  "name": "جزيرة الكلمات",
+  "source": "",
+  "emoji": "",
+  "url": "https://najeebah197-hub.github.io/pulau-kata/",
+  "image": "",
+  "shot": "",
+  "blocked": false
  }
 ]
