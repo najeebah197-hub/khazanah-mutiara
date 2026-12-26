@@ -18,9 +18,9 @@ git push -u origin main
 3. Di repository: **Settings > Pages > Deploy from a branch > main / (root) > Save**. Tunggu 1-2 minit.
 
 ## 2. Sambungkan Google Sheet (sekali sahaja)
-1. Buka https://sheet.new dan namakan Sheet itu, contohnya "Khazanah Mutiara".
-2. **Extensions > Apps Script**. Padam kod yang ada, tampal semua isi `Kode.gs`, tekan **Save**.
-3. Pilih fungsi **pasang**, tekan **Run** dan benarkan akses. Helaian "Permainan" akan muncul dalam Sheet.
+1. Buka https://script.google.com dan tekan **New project**.
+2. Padam kod yang ada, tampal semua isi `Kode.gs`, tekan **Save**.
+3. Pilih fungsi **pasang**, tekan **Run** dan benarkan akses. Sheet "Khazanah Mutiara" dicipta dalam Google Drive anda; pautannya ada dalam **Execution log**.
 4. **Deploy > New deployment > Web app**. Execute as: **Me**. Who has access: **Anyone**. Tekan **Deploy**.
 5. Salin URL yang berakhir dengan `/exec` ke dalam `js/config.js`, kemudian:
 
@@ -33,10 +33,10 @@ git push
 ## 3. Tambah permainan
 Tampal **Nama** dan **Pautan** dalam satu baris Sheet. Pelawat nampak apabila laman dimuat semula. Tidak perlu GitHub atau deploy semula.
 
-- **Dibuat dengan, Emoji, Gambar preview**: pilihan.
+- **Dibuat dengan, Emoji, Gambar preview**: pilihan. Jika laman permainan menghalang paparan (contohnya laman terbitan Canva), gambar wakil laman itu diambil secara automatik dan permainan dibuka dalam tab baru.
 - **Sembunyi**: tanda untuk sorok permainan tanpa memadamnya.
 - **Kali main**: diisi secara automatik.
 - Jika Google Sheet menawarkan untuk menukar pautan kepada tajuk, abaikan sahaja.
 - Jika anda menukar pautan sesuatu permainan, kiraan mainnya kekal.
 
-Kalau kod `Kode.gs` diubah kemudian: **Deploy > Manage deployments > Edit > New version**, supaya URL kekal sama.
+Kalau kod `Kode.gs` diubah kemudian: jalankan **pasang** semula, kemudian **Deploy > Manage deployments > Edit > New version**, supaya URL kekal sama.

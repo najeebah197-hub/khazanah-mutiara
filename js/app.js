@@ -105,6 +105,8 @@
     if (/^contoh\/[\w-]+\.html$/.test(raw)) return raw;
     try { const u = new URL(raw); if (u.protocol !== "https:" && u.protocol !== "http:") return ""; if (/(^|\.)canva\.com$/.test(u.hostname) && u.pathname.startsWith("/design/")) { u.search = ""; u.pathname = u.pathname.replace(/\/edit\/?$/, "/view"); } return u.href; } catch (e) { return ""; }
   }
+  // Laman terbitan Canva dan laman lain yang menghalang paparan embed dibuka dalam tab baru.
+  const isBlocked = g => !!g.blocked || /(^|\.)canva\.site$/.test(new URL(abs(g.url)).hostname);
   function frame(g) {
     const f = el("iframe", { src: embedUrl(g.url), title: g.name, allow: "fullscreen; autoplay; microphone; camera", referrerPolicy: "strict-origin-when-cross-origin" });
     f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock");
@@ -130,10 +132,12 @@
     const t = T(), url = abs(g.url), shot = el("button", { type: "button", className: "shot", onclick() { play(g); } });
     shot.setAttribute("aria-label", t.play + ": " + g.name); shot.dataset.snd = "play";
     shot.append(el("span", { className: "poster", textContent: g.emoji || "🎮" }));
-    if (g.image) shot.append(el("img", { src: g.image, alt: "", loading: "lazy", onerror() { this.remove(); } }));
-    else { shot.game = g; seen.observe(shot); fit.observe(shot); }
+    const blocked = isBlocked(g), pic = g.image || (blocked && g.shot);
+    if (blocked) shot.setAttribute("aria-label", `${t.play}: ${g.name} (${t.newTab})`);
+    if (pic) shot.append(el("img", { src: pic, alt: "", loading: "lazy", referrerPolicy: "no-referrer", className: g.image ? "" : "whole", onerror() { this.remove(); } }));
+    else if (!blocked) { shot.game = g; seen.observe(shot); fit.observe(shot); }
     const qr = el("button", { type: "button", className: "qr", innerHTML: qrSvg(url), title: t.enlarge, onclick() { bigQr(g); } }); qr.setAttribute("aria-label", t.enlarge + ": " + g.name);
-    const go = el("button", { type: "button", className: "gold", onclick() { play(g); } }, el("span", { textContent: t.play })); go.dataset.snd = "play";
+    const go = el("button", { type: "button", className: "gold", onclick() { play(g); } }, el("span", { textContent: t.play + (blocked ? " ↗" : "") })); if (blocked) go.title = t.newTab; go.dataset.snd = "play";
     return el("article", { className: "card glass" }, shot,
       el("div", { className: "info" },
         el("div", { className: "ttl" }, el("h3", { textContent: g.name, dir: "auto" }), g.source ? el("p", { className: "src", textContent: g.source, dir: "auto" }) : ""),
@@ -154,6 +158,7 @@
   async function copy(u) { try { await navigator.clipboard.writeText(u); toast(T().copied); } catch (e) { toast(T().copyFail); } }
 
   function play(g) {
+    if (isBlocked(g)) { window.open(abs(g.url), "_blank", "noopener"); return count(g); }
     $("#pTitle").textContent = g.name; $("#pOpen").href = abs(g.url);
     $("#stage").replaceChildren(frame(g)); $("#player").showModal(); count(g);
   }
