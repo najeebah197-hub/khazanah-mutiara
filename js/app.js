@@ -1,0 +1,269 @@
+(() => {
+  const $ = s => document.querySelector(s), root = document.documentElement;
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+  const store = {
+    get(k, d = null) { try { const v = localStorage.getItem("nm-" + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem("nm-" + k, JSON.stringify(v)); } catch (e) {} },
+    del(k) { try { localStorage.removeItem("nm-" + k); } catch (e) {} }
+  };
+  const abs = u => new URL(u, location.href).href;
+
+  /* ---------- data ---------- */
+  const published = window.GAMES || [];
+  let draft = store.get("draft");
+  if (draft && JSON.stringify(draft) === JSON.stringify(published)) { store.del("draft"); draft = null; }
+  let games = draft || published;
+  let lang = store.get("lang"); if (!LANGS[lang]) lang = "ms";
+  let name = store.get("name", ""), local = store.get("plays", {}), remote = null, remoteFailed = false, asTable = false;
+  const T = () => TEXT[lang];
+
+  /* ---------- bahasa, tulisan, sapaan ---------- */
+  function applyFont() {
+    const L = LANGS[lang], fonts = store.get("fonts", {}), f = L.fonts.includes(fonts[lang]) ? fonts[lang] : L.fonts[0];
+    const id = "f-" + lang;
+    if (!document.getElementById(id)) document.head.append(el("link", { id, rel: "stylesheet",
+      href: "https://fonts.googleapis.com/css2?" + L.fonts.map(x => "family=" + x.replace(/ /g, "+") + ":wght@400;700").join("&") + "&display=swap" }));
+    root.style.setProperty("--font", `"${f}"`);
+    $("#fontList").replaceChildren(...L.fonts.map(x => {
+      const b = el("button", { type: "button", textContent: x + (lang === "ar" ? " · نور" : ""), onclick() { fonts[lang] = x; store.set("fonts", fonts); applyFont(); $(`#fontList [aria-pressed="true"]`).focus(); } });
+      b.style.fontFamily = `"${x}"`; b.setAttribute("aria-pressed", x === f); return b;
+    }));
+  }
+  function greeting() {
+    const h = new Date().getHours(), t = T(), part = h < 5 ? "night" : h < 12 ? "morning" : h < 14 ? "noon" : h < 19 ? "evening" : "night";
+    return t.salam + t.comma + t[part] + t.comma;
+  }
+  function applyLang() {
+    const t = T(); root.lang = lang; root.dir = LANGS[lang].dir;
+    document.querySelectorAll("[data-i18n]").forEach(n => n.textContent = t[n.dataset.i18n]);
+    document.querySelectorAll("[data-i18n-label]").forEach(n => { n.setAttribute("aria-label", t[n.dataset.i18nLabel]); if (n.tagName === "BUTTON") n.title = t[n.dataset.i18nLabel]; });
+    document.querySelectorAll("[data-i18n-ph]").forEach(n => n.placeholder = t[n.dataset.i18nPh]);
+    document.querySelectorAll("[data-i18n-alt]").forEach(n => n.alt = t[n.dataset.i18nAlt]);
+    $("#greet").replaceChildren(greeting(), el("bdi", { textContent: name || t.visitor }), " 👋");
+    $("#wGreet").textContent = greeting().slice(0, -t.comma.length) + "!";
+    const mk = (cls, key) => Object.keys(LANGS).map(c => {
+      const b = el("button", { type: "button", className: cls, lang: c, onclick() { setLang(c); } }, el("span", { textContent: LANGS[c][key] }));
+      b.setAttribute("aria-pressed", c === lang); if (key === "label") b.setAttribute("aria-label", LANGS[c].full); return b;
+    });
+    $("#langs").replaceChildren(...mk("", "label")); $("#wLangs").replaceChildren(...mk("ink small", "full"));
+    $("#aSubmit").textContent = editing ? t.save : t.add;
+    applyFont(); renderGames(); renderChart(); renderAdmin();
+  }
+  function setLang(c) {
+    const box = document.activeElement && document.activeElement.parentElement;
+    lang = c; store.set("lang", c); applyLang();
+    if (box && box.isConnected) { const b = box.querySelector(`[lang="${c}"]`); if (b) b.focus(); }
+  }
+
+  /* ---------- mod warna ---------- */
+  const moods = ["light", "sunset", "dark"], stops = [...document.querySelectorAll(".toggle [role=radio]")];
+  $("#rays").innerHTML = [0, 45, 90, 135, 180, 225, 270, 315].map(a => `<path transform="rotate(${a} 24 24)" d="M24 4v5.500"/>`).join("");
+  function setMood(m, quiet) {
+    if (!moods.includes(m)) m = "light";
+    root.dataset.mood = m; $(".toggle").style.setProperty("--i", moods.indexOf(m));
+    stops.forEach(s => { const on = s.dataset.mood === m; s.setAttribute("aria-checked", on); s.tabIndex = on ? 0 : -1; });
+    if (quiet) return;
+    try { localStorage.setItem("nm-mood", m); } catch (e) {}
+    Sound.fire(m);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) $(".face").animate([{ transform: "scale(1)" }, { transform: "scale(1.16,.84)" }, { transform: "scale(.94,1.06)" }, { transform: "scale(1)" }], { duration: 700 });
+  }
+  stops.forEach((s, i) => {
+    s.dataset.quiet = "1"; s.onclick = () => setMood(s.dataset.mood);
+    s.onkeydown = e => {
+      let d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!d) return;
+      e.preventDefault(); const n = stops[(i + d + 3) % 3]; setMood(n.dataset.mood); n.focus();
+    };
+  });
+
+  /* ---------- bunyi ---------- */
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button, a"); if (b && !b.dataset.quiet) Sound.fire(b.dataset.snd || "tap");
+  }, true);
+  const sb = $("#soundBtn"); sb.setAttribute("aria-pressed", Sound.on); sb.dataset.quiet = "1";
+  sb.onclick = () => { Sound.set(!Sound.on); sb.setAttribute("aria-pressed", Sound.on); Sound.fire("light"); };
+  ["#pClose", "#qClose", "#aClose"].forEach(s => $(s).dataset.snd = "close"); $("#wStart").dataset.snd = "play";
+
+  let toastTimer;
+  function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600); }
+
+  /* ---------- pautan embed ---------- */
+  function embedUrl(u) {
+    const x = new URL(abs(u));
+    if (/(^|\.)canva\.com$/.test(x.hostname) && x.pathname.startsWith("/design/")) {
+      x.pathname = x.pathname.replace(/\/(edit|watch)\/?$/, "/view"); x.search = "?embed"; x.hash = "";
+    } else if (x.hostname === "scratch.mit.edu") {
+      const m = x.pathname.match(/^\/projects\/(\d+)/); if (m) x.pathname = `/projects/${m[1]}/embed`;
+    }
+    return x.href;
+  }
+  function parseInput(raw) {
+    raw = raw.trim();
+    if (/<iframe/i.test(raw)) { const f = new DOMParser().parseFromString(raw, "text/html").querySelector("iframe"); raw = (f && f.getAttribute("src") || "").trim(); if (raw.startsWith("//")) raw = "https:" + raw; }
+    if (/^contoh\/[\w-]+\.html$/.test(raw)) return raw;
+    try { const u = new URL(raw); if (u.protocol !== "https:" && u.protocol !== "http:") return ""; if (/(^|\.)canva\.com$/.test(u.hostname) && u.search === "?embed") u.search = ""; return u.href; } catch (e) { return ""; }
+  }
+  function frame(g) {
+    const f = el("iframe", { src: embedUrl(g.url), title: g.name, allow: "fullscreen; autoplay; microphone; camera", referrerPolicy: "strict-origin-when-cross-origin" });
+    f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock");
+    return f;
+  }
+  function qrSvg(text) {
+    const q = qrcode(0, "M"); q.addData(unescape(encodeURIComponent(text))); q.make();
+    const n = q.getModuleCount(), size = n + 8; let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${size}v${size}H0z"/><path fill="#2b1a55" d="${d}"/></svg>`;
+  }
+
+  /* ---------- kad permainan ---------- */
+  // Preview hidup hanya dimuatkan apabila kad kelihatan, dan dibuang apabila jauh dari skrin.
+  const seen = new IntersectionObserver(es => es.forEach(e => {
+    const s = e.target, f = s.querySelector("iframe");
+    if (e.isIntersecting && !f) { const n = frame(s.game); n.tabIndex = -1; n.setAttribute("aria-hidden", "true"); n.setAttribute("allow", ""); n.onload = () => n.classList.add("in"); s.append(n); }
+    else if (!e.isIntersecting && f) f.remove();
+  }), { rootMargin: "250px" });
+  const fit = new ResizeObserver(es => es.forEach(e => e.target.style.setProperty("--k", e.contentRect.width / 1024)));
+
+  function card(g) {
+    const t = T(), url = abs(g.url), shot = el("button", { type: "button", className: "shot", onclick() { play(g); } });
+    shot.setAttribute("aria-label", t.play + ": " + g.name); shot.dataset.snd = "play";
+    shot.append(el("span", { className: "poster", textContent: g.emoji || "🎮" }));
+    if (g.image) shot.append(el("img", { src: g.image, alt: "", loading: "lazy", onerror() { this.remove(); } }));
+    else { shot.game = g; seen.observe(shot); fit.observe(shot); }
+    const qr = el("button", { type: "button", className: "qr", innerHTML: qrSvg(url), title: t.enlarge, onclick() { bigQr(g); } }); qr.setAttribute("aria-label", t.enlarge + ": " + g.name);
+    const go = el("button", { type: "button", className: "gold", onclick() { play(g); } }, el("span", { textContent: t.play })); go.dataset.snd = "play";
+    return el("article", { className: "card glass" }, shot,
+      el("div", { className: "info" },
+        el("div", { className: "ttl" }, el("h3", { textContent: g.name, dir: "auto" }), g.source ? el("p", { className: "src", textContent: g.source, dir: "auto" }) : ""),
+        go,
+        el("div", { className: "share" }, qr, el("div", {},
+          el("a", { className: "url", href: url, target: "_blank", rel: "noopener", dir: "ltr", textContent: url.replace(/^https?:\/\//, "") , onclick() { count(g); } }),
+          el("button", { type: "button", className: "ink small", onclick() { copy(url); } }, el("span", { textContent: t.copy }))))));
+  }
+  function renderGames() {
+    const s = $("#search"); s.hidden = games.length < 5;
+    const q = s.hidden ? "" : s.value.trim().toLowerCase(), list = games.filter(g => (g.name + " " + (g.source || "")).toLowerCase().includes(q));
+    seen.disconnect(); fit.disconnect();
+    $("#grid").replaceChildren(...list.map(card));
+    $("#none").hidden = !!list.length; $("#none").textContent = games.length ? T().noMatch : T().noGames;
+    $("#draft").hidden = !draft;
+  }
+  $("#search").oninput = renderGames;
+  async function copy(u) { try { await navigator.clipboard.writeText(u); toast(T().copied); } catch (e) { toast(T().copyFail); } }
+
+  function play(g) {
+    $("#pTitle").textContent = g.name; $("#pOpen").href = abs(g.url);
+    $("#stage").replaceChildren(frame(g)); $("#player").showModal(); count(g);
+  }
+  $("#pClose").onclick = () => $("#player").close();
+  $("#player").onclose = () => $("#stage").replaceChildren();
+  $("#pFull").onclick = () => { const s = $("#stage"); const f = s.requestFullscreen || s.webkitRequestFullscreen; if (f) f.call(s); else window.open($("#pOpen").href, "_blank", "noopener"); };
+
+  let qrGame;
+  function bigQr(g) { qrGame = g; $("#qTitle").textContent = g.name; $("#qBox").innerHTML = qrSvg(abs(g.url)); $("#qUrl").textContent = abs(g.url); $("#qrBig").showModal(); }
+  $("#qClose").onclick = () => $("#qrBig").close();
+  function download(blob, file) { const a = el("a", { href: URL.createObjectURL(blob), download: file }); a.dataset.quiet = "1"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  $("#qSave").onclick = () => {
+    const img = new Image();
+    img.onload = () => { const c = el("canvas", { width: 1000, height: 1000 }), x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, 1000, 1000); c.toBlob(b => download(b, "qr-" + qrGame.id + ".png")); };
+    img.src = "data:image/svg+xml," + encodeURIComponent(qrSvg(abs(qrGame.url)).replace("<svg ", '<svg width="1000" height="1000" '));
+  };
+
+  /* ---------- kiraan & graf ---------- */
+  function count(g) {
+    local[g.id] = (local[g.id] || 0) + 1; store.set("plays", local);
+    if (remote) remote[g.id] = (remote[g.id] || 0) + 1;
+    if (window.GAS_URL && !draft) fetch(GAS_URL, { method: "POST", mode: "no-cors", keepalive: true, body: JSON.stringify({ id: g.id }) }).catch(() => {});
+    renderChart();
+  }
+  async function loadRemote() {
+    if (!window.GAS_URL) return;
+    try { const r = await (await fetch(GAS_URL)).json(); if (!r.ok) throw 0; remote = r.plays; } catch (e) { remoteFailed = true; }
+    renderChart();
+  }
+  const nf = (v, o) => new Intl.NumberFormat({ ms: "ms-MY", en: "en-GB", ar: "ar-u-nu-latn" }[lang], o).format(v);
+  function renderChart() {
+    const t = T(), data = remote || local, rows = games.map(g => ({ g, n: Number(data[g.id]) || 0 })).sort((a, b) => b.n - a.n);
+    const total = rows.reduce((s, r) => s + r.n, 0), box = $("#chart"), pct = n => nf(n / total, { style: "percent", maximumFractionDigits: 0 });
+    $("#tableBtn").hidden = !total; $("#tableBtn").setAttribute("aria-pressed", asTable); $("#tableBtn span").textContent = asTable ? t.showBars : t.showTable;
+    $("#scope").textContent = (remoteFailed ? t.statsFail + " " : "") + (total ? (remote ? t.scopeAll : t.scopeLocal)(nf(total) === "1" ? 1 : nf(total)) : "");
+    if (!total) return box.replaceChildren(el("p", { className: "empty", textContent: t.noPlays }));
+    if (asTable) {
+      const tb = el("table", {}, el("thead", {}, el("tr", {}, ...[t.colGame, t.colPlays, t.colShare].map(h => { const th = el("th", { textContent: h }); th.scope = "col"; return th; }))),
+        el("tbody", {}, ...rows.map(r => el("tr", {}, el("td", { textContent: r.g.name, dir: "auto" }), el("td", { textContent: nf(r.n) }), el("td", { textContent: pct(r.n) })))));
+      return box.replaceChildren(tb);
+    }
+    const max = rows[0].n;
+    box.replaceChildren(el("ul", { className: "bars" }, ...rows.map(r => {
+      const bar = el("i"); bar.style.inlineSize = r.n / max * 100 + "%"; if (!r.n) bar.hidden = true;
+      const li = el("li", { tabIndex: 0, className: r.n === max ? "top" : "" },
+        el("span", { className: "lab" }, el("span", { textContent: r.g.emoji || "🎮" }), el("bdi", { textContent: r.g.name })),
+        el("span", { className: "track" }, bar, el("b", { textContent: pct(r.n) })), el("span", { className: "tip", textContent: t.plays(r.n) }));
+      return li;
+    })));
+  }
+  $("#tableBtn").onclick = () => { asTable = !asTable; renderChart(); };
+
+  /* ---------- urus permainan ---------- */
+  var editing = null;
+  const openAdmin = () => { renderAdmin(); $("#admin").showModal(); };
+  $("#manageBtn").onclick = $("#draftOpen").onclick = openAdmin; $("#aClose").onclick = () => $("#admin").close();
+  function setGames(list) { games = draft = list; store.set("draft", list); renderGames(); renderChart(); renderAdmin(); }
+  function endEdit() { editing = null; $("#aForm").reset(); $("#aErr").textContent = ""; $("#aCancel").hidden = true; $("#aSubmit").textContent = T().add; }
+  $("#aCancel").onclick = endEdit;
+  function renderAdmin() {
+    const t = T(); $("#aReset").hidden = !draft;
+    $("#aList").replaceChildren(...games.map(g => el("li", {}, el("bdi", { textContent: (g.emoji || "🎮") + " " + g.name }),
+      el("button", { type: "button", className: "linkish", textContent: t.edit, ariaLabel: t.edit + ": " + g.name, onclick() {
+        editing = g.id; $("#fUrl").value = g.url; $("#fName").value = g.name; $("#fSource").value = g.source || ""; $("#fEmoji").value = g.emoji || ""; $("#fImage").value = g.image || "";
+        $("#aCancel").hidden = false; $("#aSubmit").textContent = T().save; $("#fName").focus(); } }),
+      el("button", { type: "button", className: "linkish", textContent: t.del, ariaLabel: t.del + ": " + g.name, onclick() { if (editing === g.id) endEdit(); setGames(games.filter(x => x.id !== g.id)); } }))));
+  }
+  $("#aForm").onsubmit = e => {
+    e.preventDefault(); const url = parseInput($("#fUrl").value); if (!url) { $("#aErr").textContent = T().badUrl; $("#fUrl").focus(); return; }
+    const g = { id: editing || "g" + Date.now().toString(36), name: $("#fName").value.trim(), source: $("#fSource").value.trim(), emoji: $("#fEmoji").value.trim() || "🎮", url, image: $("#fImage").value.trim() };
+    const list = editing ? games.map(x => x.id === editing ? g : x) : [...games, g]; endEdit(); setGames(list);
+  };
+  $("#aExport").onclick = () => download(new Blob(["window.GAMES = " + JSON.stringify(games, null, 2) + ";\n"], { type: "text/javascript" }), "games.js");
+  $("#aReset").onclick = () => { if (!confirm(T().resetAsk)) return; store.del("draft"); draft = null; games = published; endEdit(); renderGames(); renderChart(); renderAdmin(); };
+
+  /* ---------- pop tulisan, dialog, mula ---------- */
+  const pop = $("#fontPop"), fb = $("#fontBtn"), showPop = v => { pop.hidden = !v; fb.setAttribute("aria-expanded", v); };
+  fb.onclick = () => showPop(pop.hidden);
+  document.addEventListener("pointerdown", e => { if (!pop.contains(e.target) && !fb.contains(e.target)) showPop(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !pop.hidden) { showPop(false); fb.focus(); } });
+  document.querySelectorAll("#qrBig, #admin").forEach(d => { let down; d.onpointerdown = e => down = e.target === d; d.onclick = e => { if (down && e.target === d) d.close(); }; });
+  $("#welcome").onclose = () => { name = $("#wName").value.trim(); store.set("name", name); store.set("met", 1); applyLang(); };
+
+  /* ---------- penunjuk berkilau ---------- */
+  // Lapisan popover supaya kilauan kekal di atas dialog yang terbuka.
+  const fx = $("#fx"), spot = $("#spot"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const raise = () => { if (!fx.showPopover) { fx.removeAttribute("popover"); return; } if (fx.matches(":popover-open")) fx.hidePopover(); fx.showPopover(); };
+  function spark(x, y, far, size) {
+    if (calm.matches || fx.childElementCount > 60) return;
+    const s = el("i", { className: "spark" }), a = Math.random() * 6.283, r = far * (.4 + Math.random() * .6);
+    s.style.cssText = `left:${x}px;top:${y}px;--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px;--s:${size * (.6 + Math.random() * .6)}px`;
+    fx.append(s); setTimeout(() => s.remove(), 700);
+  }
+  function aim(e) {
+    const b = e.target.closest && e.target.closest("button, a"); if (!b) return null;
+    const r = b.getBoundingClientRect(); b.style.setProperty("--mx", e.clientX - r.left + "px"); b.style.setProperty("--my", e.clientY - r.top + "px"); return b;
+  }
+  let last = 0;
+  document.addEventListener("pointermove", e => {
+    if (e.pointerType === "touch") return;
+    aim(e); spot.style.opacity = 1; spot.style.transform = `translate3d(${e.clientX}px,${e.clientY}px,0)`;
+    if (e.timeStamp - last > 70) { last = e.timeStamp; spark(e.clientX, e.clientY, 26, 9); }
+  }, { passive: true });
+  document.addEventListener("pointerover", e => { if (e.target.tagName === "IFRAME") spot.style.opacity = 0; });
+  root.addEventListener("pointerleave", () => spot.style.opacity = 0);
+  document.addEventListener("pointerdown", e => {
+    const b = aim(e); if (!b) return;
+    for (let i = 0; i < 9; i++) spark(e.clientX, e.clientY, 52, 13);
+    b.classList.remove("kilau"); void b.offsetWidth; b.classList.add("kilau"); setTimeout(() => b.classList.remove("kilau"), 650);
+  }, { passive: true });
+  raise();
+  new MutationObserver(ms => { if (ms.some(m => m.target.open)) raise(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["open"] });
+
+  setMood(root.dataset.mood, true); applyLang(); loadRemote();
+  if (!store.get("met")) $("#welcome").showModal();
+})();

@@ -1,0 +1,9 @@
+<!doctype html><html lang="ms"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Letupkan Belon</title>
+<style>body{margin:0;height:100vh;overflow:hidden;font:700 22px system-ui;background:linear-gradient(#bfe2ff,#e6dcff 60%,#b9f1d8);color:#2b1a55}#s{position:fixed;top:16px;left:0;right:0;text-align:center;font-size:32px;pointer-events:none;z-index:9}button{position:absolute;border:0;background:none;font-size:92px;padding:0;cursor:pointer;line-height:1;touch-action:manipulation}</style>
+<div id="s">🎈 0</div><script>
+let n=0;const s=document.getElementById("s"),all=[];
+function put(b,y){b.x=Math.random()*(innerWidth-100);b.y=y;b.v=70+Math.random()*90}
+for(let i=0;i<9;i++){const b=document.createElement("button");b.textContent="🎈";b.ariaLabel="Belon";b.style.filter="hue-rotate("+i*47+"deg)";put(b,Math.random()*innerHeight);
+b.onpointerdown=()=>{s.textContent="🎈 "+ ++n;put(b,innerHeight+60)};document.body.append(b);all.push(b)}
+let p=performance.now();(function f(t){const d=Math.min(.05,(t-p)/1000||0);p=t;for(const b of all){b.y-=b.v*d;if(b.y<-120)put(b,innerHeight+60);b.style.transform="translate("+b.x+"px,"+b.y+"px)"}requestAnimationFrame(f)})(p)
+</script></html>

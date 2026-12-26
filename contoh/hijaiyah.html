@@ -1,0 +1,7 @@
+<!doctype html><html lang="ms"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cari Huruf</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:20px;font:700 26px system-ui;background:linear-gradient(135deg,#aef0d1,#b0d9ff);color:#2b1a55;text-align:center}#q{font-size:44px}#a{display:grid;grid-template-columns:repeat(4,min(21vw,150px));gap:14px}#a button{aspect-ratio:1;border:0;border-radius:24px;background:#fff;box-shadow:0 6px 0 #dcae5c;font:700 min(12vw,76px)/1 "Noto Naskh Arabic",serif;color:inherit;cursor:pointer}#a .y{background:#8be3b8}#a .n{background:#ffc4cf}</style>
+<div>Cari huruf</div><div id="q"></div><div id="a"></div><div id="s">⭐ 0</div><script>
+const L=Object.entries({Alif:"ا",Ba:"ب",Ta:"ت",Tsa:"ث",Jim:"ج",Ha:"ح",Kha:"خ",Dal:"د",Dzal:"ذ",Ra:"ر",Zai:"ز",Sin:"س",Syin:"ش",Shad:"ص",Dhad:"ض",Tha:"ط",Zha:"ظ",Ain:"ع",Ghain:"غ",Fa:"ف",Qaf:"ق",Kaf:"ك",Lam:"ل",Mim:"م",Nun:"ن",Wau:"و",Ya:"ي"});
+let n=0;const $=i=>document.getElementById(i);function next(){const o=L.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).slice(0,4).map(x=>x[1]),r=o[Math.random()*4|0];$("q").textContent=r[0];let done=0;
+$("a").replaceChildren(...o.map(x=>{const b=document.createElement("button");b.textContent=x[1];b.onclick=()=>{if(done)return;if(x===r){done=1;b.className="y";$("s").textContent="⭐ "+ ++n;setTimeout(next,700)}else b.className="n"};return b}))}
+next()</script></html>

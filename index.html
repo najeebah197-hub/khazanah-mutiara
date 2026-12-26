@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ms" dir="ltr" data-mood="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كَنْزُ اللُّؤْلُؤِ (Khazanah Mutiara)</title>
+<meta name="description" content="Himpunan permainan pembelajaran. Pilih, main dan kongsi.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script>try{document.documentElement.dataset.mood=localStorage.getItem("nm-mood")||"light"}catch(e){}</script>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<header class="bar glass">
+  <a class="brand" href="#atas"><img src="assets/icon-180.png" alt="" width="44" height="44"><span class="name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></span></a>
+  <div class="tools">
+    <div class="seg" id="langs" role="group" data-i18n-label="language"></div>
+    <button class="round" id="fontBtn" aria-expanded="false" aria-controls="fontPop" data-i18n-label="font"><b aria-hidden="true">Aa</b></button>
+    <div class="toggle" role="radiogroup" data-i18n-label="mode">
+      <span class="knob" aria-hidden="true"><span class="face">
+        <svg class="glyph sun" viewBox="0 0 48 48"><g class="rays" id="rays"></g><circle cx="24" cy="24" r="9.5" fill="#f0b45a"/></svg>
+        <svg class="glyph sunset" viewBox="0 0 48 48"><path d="M13 30a11 11 0 0 1 22 0z" fill="#f59a72"/><path d="M7 30h34M14 35.500h20M19 40h10" stroke="#f3cd8a" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="glyph moon" viewBox="0 0 48 48"><path transform="translate(4 7) scale(1.5)" d="M19.500 14.600A8 8 0 0 1 9.400 4.500a8 8 0 1 0 10.100 10.100Z" fill="#cdb8ff"/><path class="star" d="M37 6.500Q37 10 40.500 10Q37 10 37 13.500Q37 10 33.500 10Q37 10 37 6.500Z"/><path class="star" d="M42 19Q42 21 44 21Q42 21 42 23Q42 21 40 21Q42 21 42 19Z"/></svg>
+      </span></span>
+      <button type="button" role="radio" data-mood="light" data-i18n-label="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg></button>
+      <button type="button" role="radio" data-mood="sunset" data-i18n-label="sunset"><svg viewBox="0 0 24 24"><path d="M7 17a5 5 0 0 1 10 0M2.500 17h19M5.500 20.500h13M12 5.500V8M5.300 9.800l1.600 1.600M18.700 9.800l-1.600 1.600"/></svg></button>
+      <button type="button" role="radio" data-mood="dark" data-i18n-label="dark"><svg viewBox="0 0 24 24"><path d="M19.500 14.600A8 8 0 0 1 9.400 4.500a8 8 0 1 0 10.100 10.100Z"/></svg></button>
+    </div>
+    <button class="round" id="soundBtn" aria-pressed="true" data-i18n-label="sound"><svg viewBox="0 0 24 24"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+  </div>
+  <div class="pop glass" id="fontPop" hidden><p data-i18n="fontPick"></p><div id="fontList" role="group" data-i18n-label="font"></div></div>
+</header>
+
+<main id="atas">
+  <section class="hero">
+    <div class="hello">
+      <p class="greet" id="greet"></p>
+      <h1 data-i18n="headline"></h1>
+      <p class="lead" data-i18n="lead"></p>
+      <div class="row">
+        <a class="gold" href="#permainan"><span data-i18n="choose"></span></a>
+        <a class="ink" href="#graf"><span data-i18n="seeChart"></span></a>
+      </div>
+    </div>
+    <div class="portrait"><img src="assets/watak.webp" width="900" height="1192" data-i18n-alt="portrait" alt=""></div>
+  </section>
+
+  <svg class="strand" viewBox="0 0 1200 76" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="mutiara" cx=".36" cy=".3" r=".78"><stop offset="0" stop-color="#fff"/><stop offset=".38" stop-color="#fbf4f1"/><stop offset=".66" stop-color="#e3daf3"/><stop offset=".86" stop-color="#c3d8e6"/><stop offset="1" stop-color="#b3a6cc"/></radialGradient></defs><path d="M-2 -34Q600 138 1202 -34" fill="none"/><g fill="url(#mutiara)"><circle cx="170" cy="8.0" r="4.0"/><circle cx="203" cy="14.5" r="4.4"/><circle cx="236" cy="20.5" r="4.8"/><circle cx="269" cy="26.0" r="5.3"/><circle cx="302" cy="30.9" r="5.8"/><circle cx="335" cy="35.3" r="6.3"/><circle cx="368" cy="39.2" r="6.8"/><circle cx="402" cy="42.6" r="7.3"/><circle cx="435" cy="45.5" r="7.8"/><circle cx="468" cy="47.8" r="8.3"/><circle cx="501" cy="49.7" r="8.9"/><circle cx="534" cy="51.0" r="9.4"/><circle cx="567" cy="51.7" r="10.0"/><circle cx="600" cy="52.0" r="10.5"/><circle cx="633" cy="51.7" r="10.0"/><circle cx="666" cy="51.0" r="9.4"/><circle cx="699" cy="49.7" r="8.9"/><circle cx="732" cy="47.8" r="8.3"/><circle cx="765" cy="45.5" r="7.8"/><circle cx="798" cy="42.6" r="7.3"/><circle cx="832" cy="39.2" r="6.8"/><circle cx="865" cy="35.3" r="6.3"/><circle cx="898" cy="30.9" r="5.8"/><circle cx="931" cy="26.0" r="5.3"/><circle cx="964" cy="20.5" r="4.8"/><circle cx="997" cy="14.5" r="4.4"/><circle cx="1030" cy="8.0" r="4.0"/></g></svg>
+
+  <section id="permainan">
+    <div class="head"><h2 data-i18n="games"></h2>
+      <input type="search" id="search" class="field" data-i18n-ph="search" data-i18n-label="search" hidden></div>
+    <div class="draft glass" id="draft" hidden><p data-i18n="draftNote"></p><button class="ink small" id="draftOpen"><span data-i18n="manage"></span></button></div>
+    <div id="grid"></div>
+    <p class="empty glass" id="none" hidden></p>
+  </section>
+
+  <section id="graf">
+    <div class="head"><h2 data-i18n="chartTitle"></h2>
+      <button class="ink small" id="tableBtn" aria-pressed="false"><span></span></button></div>
+    <div class="glass chartbox">
+      <p class="scope" id="scope"></p>
+      <div id="chart"></div>
+    </div>
+  </section>
+</main>
+
+<footer><p class="kufi name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></p><button class="linkish" id="manageBtn" data-i18n="manage"></button></footer>
+
+<!-- Skrin alu-aluan -->
+<dialog id="welcome" class="welcome glass">
+  <form method="dialog">
+    <img src="assets/icon-512.png" alt="" width="150" height="150">
+    <p class="kufi name"><bdi lang="ar">كَنْزُ اللُّؤْلُؤِ</bdi> <bdi class="latin" lang="ms">(Khazanah Mutiara)</bdi></p>
+    <p class="greet" id="wGreet"></p>
+    <label><span data-i18n="askName"></span><input class="field" id="wName" maxlength="24" autocomplete="off"></label>
+    <button class="gold" id="wStart" value="go" autofocus><span data-i18n="start"></span></button>
+    <div class="row" id="wLangs"></div>
+    <p class="hint" data-i18n="soundHint"></p>
+  </form>
+</dialog>
+
+<!-- Pemain permainan -->
+<dialog id="player" class="player" aria-labelledby="pTitle">
+  <div class="pbar"><h3 id="pTitle"></h3>
+    <a class="ink small" id="pOpen" target="_blank" rel="noopener"><span data-i18n="newTab"></span></a>
+    <button class="ink small" id="pFull"><span data-i18n="full"></span></button>
+    <button class="gold small" id="pClose"><span data-i18n="close"></span></button></div>
+  <div class="stage" id="stage"></div>
+  <p class="hint" data-i18n="blankHint"></p>
+</dialog>
+
+<!-- QR besar -->
+<dialog id="qrBig" class="qrbig glass" aria-labelledby="qTitle">
+  <h3 id="qTitle"></h3><div id="qBox" class="qr"></div><p class="url" id="qUrl" dir="ltr"></p>
+  <div class="row"><button class="gold small" id="qSave"><span data-i18n="saveQr"></span></button><button class="ink small" id="qClose"><span data-i18n="close"></span></button></div>
+</dialog>
+
+<!-- Urus permainan -->
+<dialog id="admin" class="admin glass" aria-labelledby="aTitle">
+  <div class="pbar"><h3 id="aTitle" data-i18n="manage"></h3><button class="ink small" id="aClose"><span data-i18n="close"></span></button></div>
+  <form id="aForm">
+    <label class="wide"><span data-i18n="fUrl"></span><textarea class="field" id="fUrl" rows="2" dir="ltr" required placeholder="https://… / <iframe …>"></textarea></label>
+    <label><span data-i18n="fName"></span><input class="field" id="fName" required maxlength="60"></label>
+    <label><span data-i18n="fSource"></span><input class="field" id="fSource" list="srcs" maxlength="24"><datalist id="srcs"><option>Canva AI<option>Wordwall<option>Scratch<option>Google Apps Script<option>Claude<option>Gemini</datalist></label>
+    <label><span data-i18n="fEmoji"></span><input class="field" id="fEmoji" maxlength="8" placeholder="🎮"></label>
+    <label><span data-i18n="fImage"></span><input class="field" id="fImage" dir="ltr" placeholder="assets/gambar.png"></label>
+    <p class="err wide" id="aErr" role="alert"></p>
+    <div class="row wide"><button class="gold small"><span id="aSubmit"></span></button><button type="button" class="ink small" id="aCancel" hidden><span data-i18n="cancel"></span></button></div>
+  </form>
+  <ul id="aList"></ul>
+  <p class="hint" data-i18n="exportHint"></p>
+  <div class="row"><button class="gold small" id="aExport"><span data-i18n="export"></span></button><button class="ink small" id="aReset"><span data-i18n="reset"></span></button></div>
+</dialog>
+
+<div id="fx" popover="manual" aria-hidden="true"><div id="spot"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/config.js"></script>
+<script src="js/games.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/qrcode.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
