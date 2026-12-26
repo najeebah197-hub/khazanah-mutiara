@@ -201,7 +201,16 @@ h2{font-size:clamp(1.7rem,3vw,2.4rem)}
 .empty{padding:28px;text-align:center}
 .draft{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 22px;margin-bottom:22px}
 
-/* Graf */
+/* Graf dan pelawat: sebelah-menyebelah di skrin lebar */
+@media(min-width:901px){
+  .duo{display:flex;gap:28px;align-items:stretch}
+  .duo section{flex:1 1 0;min-width:0;display:flex;flex-direction:column}
+  .duo .head{flex-wrap:nowrap;min-height:56px}
+  .duo h2{font-size:clamp(1.25rem,1.9vw,1.6rem)}
+  .duo .small{flex:none}
+  .duo .chartbox{flex:1;padding:24px 22px}
+  .duo .bars li{grid-template-columns:minmax(100px,38%) 1fr;gap:14px}
+}
 .chartbox{padding:26px 28px}
 .scope{color:var(--soft);margin-bottom:12px}
 .bars{list-style:none;margin:0;padding:0}
