@@ -9,5 +9,5 @@ Himpunan permainan pembelajaran (HTML/CSS/JS sahaja, tiada langkah build).
 - `data/senarai.json`: salinan senarai permainan, dikemas kini oleh workflow, supaya laman terisi serta-merta.
 - `contoh/`: tiga permainan contoh. Boleh dibuang selepas permainan sebenar ditambah.
 
-Kredit: idea suis tiga mod daripada Takagi-Dev-content/Contents-Code. Kod QR: qrcode-generator (MIT, Kazuhiko Arase).
+Kredit: idea suis tiga mod daripada Takagi-Dev-content/Contents-Code. Kod QR: qrcode-generator (MIT, Kazuhiko Arase). Bendera: flag-icons (MIT, Panayiotis Lipiridis).
 - `.github/workflows/preview.yml`: setiap 5 minit, ambil tangkapan skrin permainan yang belum ada gambar. Disimpan dalam `assets/preview/`. Untuk ambil semula: Actions > Gambar preview automatik > Run workflow.

@@ -376,6 +376,13 @@
     } catch (e) { console.warn("Pelawat:", e.message); }
     counting = false;
   }
+  // Windows tidak memaparkan emoji bendera, jadi gambar digunakan; kod negara keluar jika gambar gagal dimuatkan.
+  function flag(c) {
+    const box = el("span", { className: "cc", ariaHidden: "true" });
+    if (!/^[A-Z]{2}$/.test(c) || c === "ZZ") { box.textContent = "🌐"; return box; }
+    box.append(el("img", { src: `assets/bendera/${c.toLowerCase()}.svg`, alt: "", width: 36, height: 27, onerror() { box.textContent = c; } }));
+    return box;
+  }
   function renderVisitors() {
     const t = T(), v = visitors || {}, rows = Object.keys(v).map(c => ({ c, n: v[c] })).sort((a, b) => b.n - a.n), total = rows.reduce((s, r) => s + r.n, 0);
     $("#pelawat").hidden = !visitors; $("#visLine").hidden = !total;
@@ -385,7 +392,7 @@
     $("#visList").replaceChildren(total ? el("ul", { className: "bars" }, ...rows.map(r => {
       const bar = el("i"); bar.style.inlineSize = r.n / rows[0].n * 100 + "%";
       return el("li", { tabIndex: 0, className: r.n === rows[0].n ? "top" : "" },
-        el("span", { className: "lab" }, el("span", { className: "cc", textContent: r.c === "ZZ" ? "🌐" : r.c, ariaHidden: "true" }), el("bdi", { textContent: r.c === "ZZ" ? t.otherPlace : names.of(r.c) })),
+        el("span", { className: "lab" }, flag(r.c), el("bdi", { textContent: r.c === "ZZ" ? t.otherPlace : names.of(r.c) })),
         el("span", { className: "track" }, bar, el("b", { textContent: nf(r.n) })), el("span", { className: "tip", textContent: t.visitors(nf(r.n)) + " · " + nf(r.n / total, { style: "percent", maximumFractionDigits: 0 }) }));
     })) : el("p", { className: "empty", textContent: t.visitorsNone }));
   }
